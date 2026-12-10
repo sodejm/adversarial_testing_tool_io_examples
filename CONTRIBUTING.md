@@ -116,6 +116,28 @@ When adding support for a new testing tool (e.g. `<tool_name>`):
    - Open a Pull Request against `master` on `sodejm/adversarial_testing_tool_io_examples`.
    - Describe what tool, probe, or feature was added and include sample output excerpts where relevant.
 
+
+### Update the software bill of materials
+
+Regenerate [the CycloneDX SBOM](sbom.cdx.json) after changing `package.json`,
+`package-lock.json`, a `requirements.txt` file in the repository root, `docker/`,
+or `harnesses/`, or a base image in `docker/`. Use Python 3.11 or later and Node.js
+26.14.0, which includes npm 11.21.3.
+
+```bash
+python3 scripts/generate_sbom.py
+python3 scripts/generate_sbom.py --check
+```
+
+Commit the updated `sbom.cdx.json` with the dependency changes. The
+**Validate CycloneDX SBOM** check compares it with the generated inventory and
+validates the CycloneDX schema.
+
+The SBOM records the resolved npm lockfile graph, direct Python declarations,
+and Docker base image references. It marks the inventory incomplete because
+Python transitive dependencies, built container contents, and separately
+installed tools have no resolved inventory in the repository.
+
 ---
 
 ## 🛡️ Responsible Security & Safety Notice

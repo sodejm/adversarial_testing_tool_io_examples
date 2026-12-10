@@ -1,0 +1,43 @@
+name: CycloneDX SBOM
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate CycloneDX SBOM
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.14.0'
+          package-manager-cache: false
+      - name: Set up Python
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: '3.12'
+      - name: Check SBOM freshness
+        run: python3 scripts/generate_sbom.py --check
+      - name: Validate CycloneDX schema
+        run: |
+          cyclonedx="$RUNNER_TEMP/cyclonedx"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/CycloneDX/cyclonedx-cli/releases/download/v0.33.1/cyclonedx-linux-x64 \
+            --output "$cyclonedx"
+          printf '%s  %s\n' bfc8b2538da86fe239bc53658bbb63c1c8c510a293c1e6891aa5bea5d3c58746 "$cyclonedx" \
+            | sha256sum --check
+          chmod +x "$cyclonedx"
+          "$cyclonedx" validate --input-file sbom.cdx.json --input-version v1_5 --fail-on-errors
